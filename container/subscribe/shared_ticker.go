@@ -17,9 +17,10 @@ import (
 // （不 Resume 不发拍）。退订只摘扇出表、不 close 频道——close 会让 select
 // 接收端永远就绪变忙转；退订后的频道无新拍，随订阅方退出一起 GC。
 //
-// 暂停是节拍级（全局对全部订阅者生效）：当前唯一订阅方是 yuumi 的
-// LobbyParty，相位直接 Pause/Resume 本节拍器；将来若有第二个消费者需要
-// 独立节奏，自建一个 SharedTicker——共享单位就是节拍器本身。
+// 暂停是节拍级（全局对全部订阅者生效）：消费者的暂停请各自持 ctx
+// （yuumi 的 LCD 与 LobbyParty 各自自持 RenewableContext，beat 常开、
+// 不参与相位驱动）；需要独立节奏的消费者自建一个 SharedTicker——
+// 共享单位就是节拍器本身。
 type SharedTicker struct {
 	every       time.Duration
 	subscribers *safeslice.SafeSlice[chan time.Time]

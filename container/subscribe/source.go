@@ -37,9 +37,9 @@ func ChanSource[T any](c <-chan T) SourceFn[T] {
 }
 
 // PollingSource 轮询式 Source：fetch 自身也应尊重 ctx。
-// ticker 由调用方创建并传入（生命周期归上游：t := time.NewTicker(d); defer t.Stop()），
-// 节奏配置与资源释放都在生产侧，本函数只做纯逻辑适配。
-func PollingSource[T any](fetch func(ctx context.Context) (T, error), ticker *time.Ticker) SourceFn[T] {
+// ticks 由调用方提供：独立 time.Ticker 的 .C，或 SharedTicker.Subscribe 的
+// 频道——节奏配置与资源释放都在生产侧，本函数只做纯逻辑适配。
+func PollingSource[T any](fetch func(ctx context.Context) (T, error), ticks <-chan time.Time) SourceFn[T] {
 	return func(ctx context.Context) (T, error) {
 		var zero T
 
@@ -52,7 +52,7 @@ func PollingSource[T any](fetch func(ctx context.Context) (T, error), ticker *ti
 		select {
 		case <-ctx.Done():
 			return zero, fmt.Errorf("context is done")
-		case <-ticker.C:
+		case <-ticks:
 			return fetch(ctx)
 		}
 	}
